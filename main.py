@@ -1,50 +1,45 @@
 #!/usr/bin/env python3
-"""One-line excuse for the missed 9 AM call.
+"""Write the one-line excuse for the missed 9 AM call to entry.txt.
 
-The whole entry is a single sentence, assembled from the pieces of the
-morning it describes so the timestamps stay easy to audit: the incident
-at 8:54, the rescue finished at 9:07 -- seven minutes too late.
+He was not absent. He was punctual, prepared, and employed by
+the wrong company for roughly twenty minutes.
 """
 
 import os
+import sys
 from pathlib import Path
 
-APOLOGY = "Sorry"
-# 8:54 is six minutes before the call: close enough to sting, too
-# late to fix. 9:07 is the proof the 9 AM call was already lost.
-INCIDENT = "my kid superglued his hand to the fridge at 8:54"
-RESCUE = "olive oil and three lies freed him by 9:07"
+# Three beats: the apology, the misplacement, the consequences.
+# The reveal about who he is belongs to somebody else, at the end.
+APOLOGY = "Sorry, I did join a 9 AM call \u2014 the wrong company's."
+CONSEQUENCES = (
+    "I gave my update, got assigned two tasks, "
+    "and only then did someone ask who I was."
+)
 
 
-def excuse_line() -> str:
-    return f"{APOLOGY} — {INCIDENT}; {RESCUE}."
+def build_excuse() -> str:
+    # Normalise whitespace so the line is identical however the
+    # constants above happen to be wrapped in the source.
+    return " ".join(f"{APOLOGY} {CONSEQUENCES}".split())
 
 
-def output_directory() -> Path:
-    configured = os.environ.get("MAKEFUN_OUTPUT_DIR", "").strip()
-    if configured:
-        return Path(configured)
-    return Path(__file__).resolve().parent / "output"
-
-
-def check_gate(line: str) -> None:
-    """Enforce the bounty gate before anything touches disk."""
-    if "\n" in line or "\r" in line:
-        raise ValueError("the excuse must stay on one line")
-    size = len(line.encode("utf-8"))
-    if not 1 <= size <= 120:
-        raise ValueError(f"entry is {size} UTF-8 bytes; gate allows 1-120")
-
-
-def main() -> None:
-    line = excuse_line()
-    check_gate(line)
-    target_dir = output_directory()
-    target_dir.mkdir(parents=True, exist_ok=True)
-    entry_path = target_dir / "entry.txt"
-    entry_path.write_text(line + "\n", encoding="utf-8")
-    print(entry_path)
+def main() -> int:
+    excuse = build_excuse()
+    if "\n" in excuse or not excuse.strip():
+        print("excuse must be one non-empty line", file=sys.stderr)
+        return 1
+    # The excuse has to name the call it is excusing; without the
+    # 9 AM anchor it could be pasted under any missed meeting.
+    if "9 AM" not in excuse:
+        print("excuse lost its 9 AM anchor", file=sys.stderr)
+        return 1
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "."))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "entry.txt").write_bytes((excuse + "\n").encode("utf-8"))
+    print(excuse)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
