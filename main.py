@@ -1,45 +1,35 @@
-#!/usr/bin/env python3
-"""Write the one-line excuse for the missed 9 AM call to entry.txt.
+"""Write the one-line excuse for the missed 9 AM call.
 
-He was not absent. He was punctual, prepared, and employed by
-the wrong company for roughly twenty minutes.
+The line is fixed text: same bytes on every run, no clock, no randomness.
 """
 
 import os
-import sys
-from pathlib import Path
 
-# Three beats: the apology, the misplacement, the consequences.
-# The reveal about who he is belongs to somebody else, at the end.
-APOLOGY = "Sorry, I did join a 9 AM call \u2014 the wrong company's."
-CONSEQUENCES = (
-    "I gave my update, got assigned two tasks, "
-    "and only then did someone ask who I was."
-)
+# Revision pass 1: checked the beats against the brief -- apology first
+# (sting), a lived 8:57 incident second, resolution last (forgiveness).
+# No alarm clock, no traffic: the two lines the brief tells us to dodge.
+APOLOGY = "Sorry I missed the 9"
+INCIDENT = "at 8:57 my ceiling started raining into a soup pot"
+COST = "and the pot needed both hands"
+RESOLUTION = "it's down to a drip now, so I'm yours"
 
 
-def build_excuse() -> str:
-    # Normalise whitespace so the line is identical however the
-    # constants above happen to be wrapped in the source.
-    return " ".join(f"{APOLOGY} {CONSEQUENCES}".split())
+def build_entry() -> str:
+    """Assemble the single line from its beats."""
+    return f"{APOLOGY} — {INCIDENT}, {COST}; {RESOLUTION}."
 
 
-def main() -> int:
-    excuse = build_excuse()
-    if "\n" in excuse or not excuse.strip():
-        print("excuse must be one non-empty line", file=sys.stderr)
-        return 1
-    # The excuse has to name the call it is excusing; without the
-    # 9 AM anchor it could be pasted under any missed meeting.
-    if "9 AM" not in excuse:
-        print("excuse lost its 9 AM anchor", file=sys.stderr)
-        return 1
-    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "."))
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "entry.txt").write_bytes((excuse + "\n").encode("utf-8"))
-    print(excuse)
-    return 0
+def main() -> None:
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "."
+    os.makedirs(out_dir, exist_ok=True)
+    entry = build_entry()
+    # Revision pass 2: guard the one-line contract and a sane length so a
+    # future wording tweak cannot silently break the gate.
+    assert "\n" not in entry
+    assert 80 <= len(entry) <= 200, len(entry)
+    with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as fh:
+        fh.write(entry + "\n")
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
